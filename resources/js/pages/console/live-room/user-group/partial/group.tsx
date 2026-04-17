@@ -18,7 +18,7 @@ export function GroupCreate() {
             <DialogContent>
                 <DialogHeader>新建分组</DialogHeader>
                 <Form
-                    action={route('groups.store')}
+                    action={route('console.groups.store')}
                     method="POST"
                     onSuccess={() => {
                         setOpen(false);
@@ -48,7 +48,7 @@ export function GroupUpdate({ group }: { group: UserGroup }) {
             <DialogContent>
                 <DialogHeader>编辑分组</DialogHeader>
                 <Form
-                    action={route('groups.update', group.id)}
+                    action={route('console.groups.update', group.id)}
                     method="PUT"
                     onSuccess={() => {
                         setOpen(false);
