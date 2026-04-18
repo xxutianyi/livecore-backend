@@ -3,7 +3,7 @@ import { AdminLayout } from '@/layouts/admin-layout';
 import { LiveMessage, User, UserOnline } from '@/services/model';
 import { MessageTable } from './partial/message';
 import { Online } from './partial/online';
-import { UserDetail } from './partial/user-forms';
+import { UserDetail } from './partial/user-detail';
 
 type PageProps = { user: User; onlines: UserOnline[]; messages: LiveMessage[] };
 
