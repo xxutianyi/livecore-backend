@@ -66,7 +66,6 @@ export function RoomUpdate({ user, rooms }: { user: User; rooms: LiveRoom[] }) {
                 >
                     <FieldGroup>
                         <FormFieldMutiSelect
-                            label="分组"
                             name="room_ids"
                             options={options.rooms}
                             optionsKey={{ label: 'name', value: 'id' }}
