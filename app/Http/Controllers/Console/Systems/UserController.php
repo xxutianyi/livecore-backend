@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Console\Systems;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\System\UserRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -14,14 +14,14 @@ class UserController extends Controller
     {
         $size = $request->input('size', 10);
 
-        $query = User::query()->with(['groups'])
-            ->whereNot('role', 'audience')
+        $data = User::query()->admins()
             ->sort($request->string('sorts'))
             ->search($request->string('search'))
-            ->filter($request->only(['role']));
+            ->filter($request->only(['role']))
+            ->paginate($size)->withQueryString();
 
         return inertia('console/systems/users/index', [
-            'data' => $query->paginate($size)->withQueryString()
+            'data' => $data
         ]);
     }
 
@@ -33,30 +33,19 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(UserRequest $request)
     {
-        $validated = $request->validate([
-            'role' => ['required', 'string', 'in:admin,director'],
-            'name' => ['required', 'string', Rule::unique('users')],
-            'email' => ['nullable', 'email', Rule::unique('users')],
-            'phone' => ['nullable', 'string', Rule::unique('users')],
+        User::create([
+            ...$request->validated(),
+            'password' => Hash::make('Password!@')
         ]);
-
-        User::create([...$validated, 'password' => Hash::make('Password!@')]);
 
         return back();
     }
 
-    public function update(User $user, Request $request)
+    public function update(User $user, UserRequest $request)
     {
-        $validated = $request->validate([
-            'role' => ['required', 'string', 'in:admin,director'],
-            'name' => ['required', 'string', Rule::unique('users')->ignore($user)],
-            'email' => ['nullable', 'email', Rule::unique('users')->ignore($user)],
-            'phone' => ['nullable', 'string', Rule::unique('users')->ignore($user)],
-        ]);
-
-        $user->update($validated);
+        $user->update($request->validated());
 
         return back();
     }
@@ -65,6 +54,6 @@ class UserController extends Controller
     {
         $user->delete();
 
-        return to_route('admin.settings.users.index');
+        return to_route('systems.users.index');
     }
 }
