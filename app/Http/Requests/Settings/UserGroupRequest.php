@@ -25,11 +25,17 @@ class UserGroupRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', Rule::unique('user_groups')->ignore($this->route('group'))],
+            'room_ids' => [Rule::requiredUnless($this->user()->can('viewAdmin')), 'array'],
+            'room_ids.*' => ['required', 'uuid', 'exists:live_rooms,id'],
         ];
     }
 
     public function attributes(): array
     {
-        return ['name' => '分组名称'];
+        return [
+            'name' => '分组名称',
+            'room_ids' => '授权直播间',
+            'room_ids.*' => '授权直播间'
+        ];
     }
 }
