@@ -24,10 +24,18 @@ export function formatDatetime(data?: string) {
 export function diffDatetime(from?: string, to?: string) {
   if (!from || !to) return '-';
 
-  const diff = dayjs(to).diff(from);
-  const duration = dayjs.duration(diff);
+  const seconds = dayjs(to).diff(dayjs(from), 'second');
+  if (!Number.isFinite(seconds) || seconds < 0) return '-';
+  if (seconds < 60) return `${seconds}秒`;
 
-  return duration.minutes() + '分钟';
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+
+  if (hours > 0) {
+    return minutes > 0 ? `${hours}小时${minutes}分钟` : `${hours}小时`;
+  }
+
+  return `${minutes}分钟`;
 }
 
 export function csrfToken() {

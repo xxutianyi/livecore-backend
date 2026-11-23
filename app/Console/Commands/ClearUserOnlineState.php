@@ -6,7 +6,7 @@ use App\Models\Online\UserOnline;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 #[Signature('app:clear-online')]
 #[Description('清除掉线用户在线状态')]
@@ -17,13 +17,9 @@ class ClearUserOnlineState extends Command
      */
     public function handle(): void
     {
-        UserOnline::whereNull('leaving_at')->get()
-            ->each(function (UserOnline $userOnline) {
-                $cacheKey = "user-online-$userOnline->user_id-$userOnline->event_id";
-
-                if (!Cache::has($cacheKey)) {
-                    $userOnline->update(['leaving_at' => now()]);
-                }
-            });
+        DB::table('user_onlines')
+            ->whereNull('leaving_at')
+            ->where('updated_at', '<', now()->subSeconds(UserOnline::STALE_AFTER_SECONDS))
+            ->update(['leaving_at' => DB::raw('updated_at')]);
     }
 }

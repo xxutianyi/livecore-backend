@@ -8,11 +8,17 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Database\UniqueConstraintViolationException;
 
 class UserOnline extends Model
 {
     use HasUuids;
+
+    /**
+     * A viewer is still in the room while heartbeats arrive inside this window.
+     * Mobile browsers often throttle timers to about once a minute.
+     */
+    public const STALE_AFTER_SECONDS = 150;
 
     protected $fillable = [
         'living',
@@ -26,24 +32,39 @@ class UserOnline extends Model
     protected $casts = [
         'joined_at' => 'datetime',
         'leaving_at' => 'datetime',
+        'living' => 'boolean',
     ];
 
     public static function heartbeat(array $data): UserOnline
     {
-        $cacheKey = "user-online-{$data['user_id']}-{$data['event_id']}";
-
-        $online = Cache::get($cacheKey);
+        $online = static::openSession($data);
 
         if ($online) {
-            $online = UserOnline::find($online);
-            $online->update(['leaving_at' => null]);
-        } else {
-            $online = UserOnline::create($data);
+            $online->touch();
+
+            return $online;
         }
 
-        Cache::put($cacheKey, $online->id, now()->addSeconds(30));
+        try {
+            return static::create($data);
+        } catch (UniqueConstraintViolationException) {
+            $online = static::openSession($data);
+            $online?->touch();
 
-        return $online;
+            return $online ?? static::create($data);
+        }
+    }
+
+    public static function openSession(array $data): ?self
+    {
+        return static::query()
+            ->where('user_id', $data['user_id'])
+            ->where('event_id', $data['event_id'])
+            ->where('living', $data['living'])
+            ->whereNull('leaving_at')
+            ->latest('joined_at')
+            ->latest('id')
+            ->first();
     }
 
     public function user(): BelongsTo

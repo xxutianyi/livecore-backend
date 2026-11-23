@@ -49,10 +49,14 @@ class UserPresenceController extends Controller
     public function leaving(Request $request)
     {
         $validated = $request->validate([
-            'online_id' => ['required', 'uuid', 'exists:user_onlines,id']
+            'online_id' => ['required', 'uuid', 'exists:user_onlines,id'],
         ]);
 
-        UserOnline::find($validated['online_id'])->update(['leaving_at' => now()]);
+        $online = UserOnline::find($validated['online_id']);
+
+        if ($online && $online->leaving_at === null) {
+            $online->update(['leaving_at' => now()]);
+        }
 
         return response()->json();
     }
